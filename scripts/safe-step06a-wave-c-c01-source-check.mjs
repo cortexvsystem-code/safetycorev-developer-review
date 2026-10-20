@@ -1,0 +1,15 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const tx=fs.readFileSync('server/hiringTransaction.ts','utf8');const auth=fs.readFileSync('src/workflowAuthority.ts','utf8');const handoff=fs.readFileSync('src/waveCCorrection01.ts','utf8');let n=0;const ok=(v,m)=>{assert.ok(v,m);n++};
+ok(!tx.includes('function roleAllowed('),'legacy substring roleAllowed removed from Hiring transaction');
+ok(!tx.includes('requireRole(context'),'SAFE-STEP 06A mutations no longer use substring requireRole');
+for(const a of ['BEGIN_RECRUITER_REVIEW','RETURN_APPLICATION_FOR_CORRECTION','INITIALIZE_SCREENING','SEND_TO_SAFETY','UPDATE_GENERAL_SCREENING','UPDATE_GENERAL_HIRE_PREREQUISITE'])ok(tx.includes(`'${a}'`),`${a} wired server-side`);
+ok(tx.includes("cycle.stage || '').toUpperCase() !== 'SCREENING'"),'server checks exact SCREENING stage');
+ok(tx.includes("'SCREENING_STAGE_REQUIRED'"),'server exposes controlled stage error');
+ok(tx.includes('validateSafetyHandoff(cycle.stage, screening)'),'server validates canonical ledger before RPC');
+ok(handoff.includes("'MVR','PSP','CDLIS','CLEARINGHOUSE','MEDICAL','DRUG_TEST','PRIOR_EMPLOYER','ROAD_TEST'"),'canonical eight-item registry explicit');
+ok(auth.includes('allowed.has(normalizeWorkflowRole(role))'),'exact equality authority implementation');
+ok(!auth.includes('.includes('),'authority module does not use substring role matching');
+for(const role of ['RECRUIT_VIEWER','SAFETY_VIEWER','DQ_READONLY','NOT_ADMIN'])ok(!auth.includes(`'${role}'`),`${role} not authorized by map`);
+ok(tx.includes("canSendToSafety: workflowActionAllowed(context.roles, 'SEND_TO_SAFETY')"),'viewer UI capability uses exact map');
+ok(tx.includes("canUpdateGeneralPrerequisite: workflowActionAllowed(context.roles, 'UPDATE_GENERAL_HIRE_PREREQUISITE')"),'prerequisite UI capability exact');
+console.log(`WAVE C C01 SOURCE PASS ${n}/${n}`);
