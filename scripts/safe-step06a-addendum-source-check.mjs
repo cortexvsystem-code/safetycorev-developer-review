@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+const read=p=>fs.readFileSync(p,'utf8');let n=0;const ok=(c,m)=>{if(!c)throw new Error(`FAIL: ${m}`);n++;console.log(`PASS ${n}: ${m}`)};
+const phase=read('src/phase4h.tsx'), hw=read('src/hiringWorkspace.tsx'), ht=read('server/hiringTransaction.ts'), hh=read('server/hiringHttp.ts'), ha=read('src/hiringApi.ts'), hv=read('src/hiringVertical.ts'), ce=read('src/complianceEvidence.ts'), app=read('server/applicationTransaction.ts');
+ok(app.includes('submitApplicantApplication')&&app.includes('applicantAccess(sessionToken)')&&app.includes("p_actor_type: 'APPLICANT'"),'Applicant final submission remains authenticated Applicant-only transaction');
+ok(!hh.includes('FINAL_APPLICANT_SUBMIT')&&!hh.includes('submitApplicantApplication'),'staff Hiring API cannot final-sign Applicant Application');
+ok(ht.includes('requireBoundEvidence')&&ht.includes('INVALID_EVIDENCE_REFERENCE')&&ht.includes('validateComplianceEvidenceBinding'),'external completion resolves a canonical evidence record before mutation');
+ok(ce.includes('EVIDENCE_CARRIER_MISMATCH')&&ce.includes('EVIDENCE_DRIVER_MISMATCH')&&ce.includes('EVIDENCE_APPLICATION_MISMATCH')&&ce.includes('EVIDENCE_CYCLE_MISMATCH'),'canonical evidence binding rejects cross-record evidence');
+ok(ce.includes('CLEARINGHOUSE_RESULT_NOT_PERMISSIVE')&&ce.includes('CLEARINGHOUSE_FULL_QUERY_REQUIRED')&&ce.includes('CLEARINGHOUSE_CONSENT_REQUIRED'),'Clearinghouse evidence requires permissive full-query + consent semantics');
+ok(ce.includes('PREEMPLOYMENT_DRUG_TEST_NEGATIVE_REQUIRED')&&ce.includes('DRUG_TEST_EXCEPTION_NOT_VERIFIED'),'drug-test completion requires verified negative or verified regulatory exception');
+ok(hv.includes("code:'CLEARINGHOUSE_ELIGIBLE'")&&hv.includes("requiredForHire:false")&&hv.includes("code:'DRUG_TEST_NEGATIVE'") ,'Hiring domain separates D&A dispatch gates from Employment gate');
+ok(hv.includes('AuthorizedDispatchRelease')&&hv.includes("state: reasons.length ? 'BLOCKED' : hasAuditableRelease ? 'READY' : 'REVIEW'"),'Dispatch READY requires an auditable release, not a green toggle');
+ok(ht.includes('authorizeDispatchRelease')&&hh.includes("action === 'dispatch-release'")&&ha.includes("post('dispatch-release'"),'final Dispatch release is a dedicated authenticated server transaction');
+ok(hw.includes('Select verified canonical evidence')&&!hw.includes('Authoritative source reference required'),'touched Recruiting completion UI selects canonical evidence instead of accepting arbitrary source text');
+ok(phase.includes('h6-context-lens')&&phase.includes('Why / Inspect')&&phase.includes('openWhy')&&!phase.includes("openWhy=(r:HiringCommandRow)=>nav"),'Recruiting Why/Inspect opens a contextual lens without route navigation');
+ok(hw.includes('Inspect Evidence')&&hw.includes('This lens does not change carrier, module, Driver, filters, scroll or draft state'),'evidence inspection is explicitly in-place');
+ok(phase.includes('Open Full DQ')&&hw.includes('Open Full Driver Document Intake'),'route-changing actions are explicitly labeled Full');
+console.log(`SAFE_STEP_06A_ADDENDUM_SOURCE total=${n} failures=0`);

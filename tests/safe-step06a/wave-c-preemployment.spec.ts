@@ -1,0 +1,9 @@
+import { canonicalHardFederalGatePolicy, hardFederalGatePolicyValid, evaluateHireReadiness, evaluateDispatchEligibility, type HiringWorkItem } from '../../src/hiringVertical';
+let n=0; const ok=(v:any,m:string)=>{if(!v)throw new Error(`FAIL: ${m}`);n++;};
+const attempted={active:true,requiredForHire:true,requiredForDispatch:true,waiverAllowed:false};
+ok(!hardFederalGatePolicyValid('CLEARINGHOUSE_ELIGIBLE',attempted),'cannot turn Clearinghouse into Hire gate');
+const c=canonicalHardFederalGatePolicy('CLEARINGHOUSE_ELIGIBLE')!; ok(c.requiredForHire===false&&c.requiredForDispatch&&c.active&&!c.waiverAllowed,'canonical Clearinghouse config');
+const items:HiringWorkItem[]=[{code:'APPLICATION_FINAL',label:'Application',status:'COMPLETE',ownerRole:'Recruiting',providerState:'INTERNAL',requiredForHire:true,requiredForDispatch:true},{code:'SAFETY_APPROVED',label:'Safety',status:'COMPLETE',ownerRole:'Safety',providerState:'INTERNAL',requiredForHire:true,requiredForDispatch:true},{code:'CLEARINGHOUSE_ELIGIBLE',label:'Clearinghouse',status:'SOURCE_PENDING',ownerRole:'Safety',providerState:'SOURCE_PENDING',requiredForHire:false,requiredForDispatch:true},{code:'DRUG_TEST_NEGATIVE',label:'Drug',status:'SOURCE_PENDING',ownerRole:'Safety',providerState:'SOURCE_PENDING',requiredForHire:false,requiredForDispatch:true}];
+const hire=evaluateHireReadiness({safetyDecision:'APPROVED',offerStatus:'ACCEPTED',workItems:items}); ok(hire.ready,'dispatch-only federal gates do not block Hire');
+const dispatch=evaluateDispatchEligibility({workItems:items}); ok(dispatch.state==='BLOCKED','pending federal gates block Dispatch'); ok(dispatch.reasons.some(x=>x.code==='CLEARINGHOUSE_QUERY_REQUIRED'),'Clearinghouse reason present'); ok(dispatch.reasons.some(x=>x.code==='PREEMPLOYMENT_DRUG_TEST_REQUIRED'),'drug reason present');
+console.log(`WAVE C PREEMPLOYMENT PASS ${n}/${n}`);

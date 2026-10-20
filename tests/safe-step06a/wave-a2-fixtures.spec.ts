@@ -1,0 +1,11 @@
+declare const require:any;
+const doc=require('./fixtures/wave-a2.json');
+let total=0,failures=0;const check=(name:string,v:boolean)=>{total++;if(v)console.log(`PASS ${total}: ${name}`);else{failures++;console.error(`FAIL ${total}: ${name}`)}};
+const get=(id:string)=>doc.fixtures.find((x:any)=>x.id===id);
+const f1=get('A2-F1-NEW');check('A2-F1 expects one NEW Driver/Application/Cycle',f1.expected.identityClass==='NEW'&&f1.expected.driverCountDelta===1&&f1.expected.applicationCountDelta===1&&f1.expected.currentHiringCycleCountForApplication===1);
+const f2=get('A2-F2-REHIRE');check('A2-F2 requires same DRV-1007 and history preserved',f2.expected.driverId==='DRV-1007'&&f2.expected.driverCountDelta===0&&f2.expected.historicalEmploymentEpisodePreserved&&f2.expected.historicalApplicationPreserved);
+const f3=get('A2-F3-DIFFERENT-PERSON');check('A2-F3 requires audited Different Person',f3.expected.serverAuditDecision==='DIFFERENT_PERSON'&&f3.expected.newDriverCreated===true);
+const f4=get('A2-F4-SEARCH-FAIL');check('A2-F4 search failure blocks create and never assumes no match',f4.expected.createEnabled===false&&f4.expected.assumeNoMatch===false);
+const f5=get('A2-F5-IDEMPOTENT-CREATE');check('A2-F5 duplicate request remains one Driver/App/Cycle',f5.expected.driverRows===1&&f5.expected.applicationRowsForTransaction===1&&f5.expected.activeHiringCyclesForApplication===1);
+const f6=get('A2-F6-CROSS-CARRIER');check('A2-F6 cross-carrier mutation denied',f6.expected.httpStatus===403&&f6.expected.mutationCount===0&&f6.expected.crossCarrierDataReturned===false);
+console.log(`WAVE_A2_FIXTURES total=${total} failures=${failures}`);if(failures)throw new Error(`${failures} fixture checks failed`);

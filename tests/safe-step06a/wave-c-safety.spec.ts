@@ -1,0 +1,10 @@
+import { regulatedActionAllowed } from '../../src/regulatedAuthority';
+let n=0; const eq=(a:any,b:any,m:string)=>{if(a!==b)throw new Error(`FAIL: ${m}: ${a} !== ${b}`);n++;};
+eq(regulatedActionAllowed(['RECRUIT'],'RECORD_SAFETY_DECISION'),false,'Recruit cannot approve Safety');
+eq(regulatedActionAllowed(['RECRUITER'],'RECORD_SAFETY_DECISION'),false,'Recruiter cannot approve Safety');
+eq(regulatedActionAllowed(['SAFETY_VIEWER'],'RECORD_SAFETY_DECISION'),false,'Safety viewer cannot approve Safety');
+eq(regulatedActionAllowed(['DQ_READONLY'],'RECORD_SAFETY_DECISION'),false,'DQ readonly cannot approve Safety');
+eq(regulatedActionAllowed(['SAFETY'],'RECORD_SAFETY_DECISION'),true,'Safety exact role can decide');
+eq(regulatedActionAllowed(['SAFETY_DIRECTOR'],'RECORD_SAFETY_DECISION'),true,'Safety Director can decide');
+eq(regulatedActionAllowed(['SAFETY_MANAGER'],'RECORD_SAFETY_DECISION'),true,'Safety Manager can decide');
+console.log(`WAVE C SAFETY PASS ${n}/${n}`);

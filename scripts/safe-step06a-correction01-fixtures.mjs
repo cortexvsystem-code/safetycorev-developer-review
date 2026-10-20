@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+const fixture=JSON.parse(fs.readFileSync('tests/safe-step06a/fixtures/correction01.json','utf8'));
+const hv=fs.readFileSync('src/hiringVertical.ts','utf8');
+const ce=fs.readFileSync('src/complianceEvidence.ts','utf8');
+const auth=fs.readFileSync('src/regulatedAuthority.ts','utf8');
+const sql=fs.readFileSync('sql/migrations/011_addendum_correction01_hard_gates_evidence_authority.sql','utf8');
+let n=0;const ok=(c,m)=>{if(!c)throw new Error(`FAIL: ${m}`);n++;console.log(`PASS ${n}: ${m}`)};
+const byId=Object.fromEntries(fixture.fixtures.map(x=>[x.id,x]));
+for(const id of ['C01-F1-CLEARINGHOUSE-WAIVER-BLOCK','C01-F2-DRUG-NOT-REQUIRED-BLOCK','C01-F3-VALID-EXCEPTION','C01-F4-UNVERIFIED-DOCUMENT','C01-F5-WRONG-DOCUMENT-TYPE','C01-F6-VALID-DOCUMENT','C01-F7-ROLE-ESCALATION','C01-F8-ROLE-AUTHORIZED']) ok(Boolean(byId[id]),`${id} supplied Architect fixture is present`);
+ok(byId['C01-F1-CLEARINGHOUSE-WAIVER-BLOCK'].expected.errorCode==='FEDERAL_DISPATCH_GATE_NOT_WAIVABLE'&&sql.includes('FEDERAL_DISPATCH_GATE_NOT_WAIVABLE'),'F1 error contract is implemented server/database-side');
+ok(byId['C01-F2-DRUG-NOT-REQUIRED-BLOCK'].expected.hardGateStillRequired===true&&hv.includes('isHardFederalDispatchGate'),'F2 disabled config cannot remove domain hard gate');
+ok(byId['C01-F3-VALID-EXCEPTION'].expected.genericWaiverUsed===false&&ce.includes('382.301'),'F3 verified regulatory exception remains evidence COMPLETE, not generic waiver');
+ok(byId['C01-F4-UNVERIFIED-DOCUMENT'].expected.errorCode==='EVIDENCE_DOCUMENT_NOT_VERIFIED'&&sql.includes('EVIDENCE_DOCUMENT_NOT_VERIFIED'),'F4 unverified document fixture has matching fail-closed implementation');
+ok(byId['C01-F5-WRONG-DOCUMENT-TYPE'].expected.errorCode==='EVIDENCE_DOCUMENT_TYPE_MISMATCH'&&sql.includes('EVIDENCE_DOCUMENT_TYPE_MISMATCH'),'F5 wrong document type fixture has matching fail-closed implementation');
+ok(byId['C01-F6-VALID-DOCUMENT'].expected.metadataIncludesDocumentVersion===true&&sql.includes('documentVersionId')&&sql.includes('documentVersionNumber'),'F6 verified document captures version provenance');
+ok(byId['C01-F7-ROLE-ESCALATION'].expected.httpStatus===403&&!auth.includes("'SAFETY_VIEWER'"),'F7 SAFETY_VIEWER substring escalation is denied');
+ok(byId['C01-F8-ROLE-AUTHORIZED'].expected.httpStatus===200&&auth.includes("'SAFETY_DIRECTOR'"),'F8 exact SAFETY_DIRECTOR regulated authority is explicit');
+console.log(`SAFE_STEP_06A_CORRECTION01_FIXTURES total=${n} failures=0`);

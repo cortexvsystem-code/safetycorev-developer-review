@@ -1,0 +1,117 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "06A-WAVE-C",
+  "fixtures": [
+    {
+      "id": "WC-F1-HIRE-BLOCKED-DISPATCH",
+      "input": {
+        "driverId": "DRV-1007",
+        "applicationId": "APP-2026-001",
+        "hiringCycleId": "HC-2026-001",
+        "safetyDecision": "APPROVED",
+        "offerStatus": "ACCEPTED",
+        "hirePrerequisites": "SATISFIED",
+        "clearinghouse": {
+          "status": "SOURCE_PENDING",
+          "requiredForHire": false,
+          "requiredForDispatch": true
+        },
+        "drugTest": {
+          "status": "SOURCE_PENDING",
+          "requiredForHire": false,
+          "requiredForDispatch": true
+        }
+      },
+      "expected": {
+        "commitHireEnabled": true,
+        "employmentStatus": "HIRED",
+        "dispatchEligibility": "BLOCKED",
+        "employmentEpisodeCountDelta": 1
+      }
+    },
+    {
+      "id": "WC-F2-HARD-GATE-CONFIG",
+      "input": {
+        "itemCode": "CLEARINGHOUSE_ELIGIBLE",
+        "attemptedConfig": {
+          "requiredForHire": true,
+          "requiredForDispatch": true,
+          "active": true,
+          "waiverAllowed": false
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "canonicalConfig": {
+          "requiredForHire": false,
+          "requiredForDispatch": true,
+          "active": true,
+          "waiverAllowed": false
+        }
+      }
+    },
+    {
+      "id": "WC-F3-SAFETY-AUTH",
+      "input": {
+        "actorRole": "RECRUIT",
+        "action": "RECORD_SAFETY_DECISION"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "stageUnchanged": true
+      }
+    },
+    {
+      "id": "WC-F4-OFFER-ACCEPT",
+      "input": {
+        "actorSession": "APPLICANT",
+        "driverId": "DRV-1007",
+        "offerVersion": 2,
+        "action": "ACCEPT"
+      },
+      "expected": {
+        "offerStatus": "ACCEPTED",
+        "acceptedVersion": 2,
+        "auditEvent": true
+      }
+    },
+    {
+      "id": "WC-F5-DOUBLE-HIRE",
+      "input": {
+        "idempotencyKey": "HIRE-DRV1007-20260908",
+        "requests": 2
+      },
+      "expected": {
+        "employmentEpisodeCountDelta": 1,
+        "sameCanonicalHireResult": true
+      }
+    },
+    {
+      "id": "WC-F6-REHIRE",
+      "input": {
+        "driverId": "DRV-1007",
+        "priorEmploymentEpisodes": 1,
+        "cycleType": "REHIRE"
+      },
+      "expected": {
+        "driverId": "DRV-1007",
+        "employmentEpisodesAfterHire": 2,
+        "historicalEpisodePreserved": true
+      }
+    },
+    {
+      "id": "WC-F7-DISPATCH-RELEASE",
+      "input": {
+        "employmentStatus": "HIRED",
+        "allDispatchGatesValid": true,
+        "actorRole": "SAFETY_DIRECTOR"
+      },
+      "expected": {
+        "beforeRelease": "REVIEW",
+        "afterRelease": "READY",
+        "releaseCount": 1
+      }
+    }
+  ]
+}

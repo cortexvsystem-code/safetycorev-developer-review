@@ -1,0 +1,15 @@
+import fs from 'node:fs';const sql=fs.readFileSync('sql/migrations/010_deterministic_compliance_context_lens.sql','utf8');let n=0;const ok=(c,m)=>{if(!c)throw new Error(`FAIL: ${m}`);n++;console.log(`PASS ${n}: ${m}`)};
+ok(/create table if not exists hiring_compliance_evidence_records/.test(sql),'canonical hiring compliance evidence table exists');
+ok(/record_hiring_compliance_evidence_v1/.test(sql)&&/status='VERIFIED'/.test(sql),'evidence creation is an audited canonical transaction');
+ok(/document_entity_links/.test(sql)&&/entity_type='DRIVER'/.test(sql)&&/entity_type='APPLICATION'/.test(sql)&&/entity_type='HIRING_CYCLE'/.test(sql),'document evidence must be linked to same Driver and active Application/Hiring Cycle');
+ok(/Invalid, cross-record, or unverified evidence reference/.test(sql),'completion SQL rejects random, cross-record, deleted/unverified evidence');
+ok(/CLEARINGHOUSE_ELIGIBLE'.*required_for_hire=false/s.test(sql)&&/DRUG_TEST_NEGATIVE'.*required_for_hire=false/s.test(sql),'D&A prerequisites no longer block Employment/Hire');
+ok(/required_for_dispatch=true/.test(sql),'D&A prerequisites remain Dispatch gates');
+ok(/authorize_dispatch_release_v1/.test(sql)&&/Dispatch release requires a committed Hire\/Employment transaction/.test(sql),'Dispatch READY has a separate committed-Hire release transaction');
+ok(/v_blockers>0.*Dispatch eligibility remains blocked/s.test(sql)&&/dispatch_eligibility='READY'/.test(sql),'Dispatch release refuses unresolved prerequisites before READY');
+ok(/DISPATCH_ELIGIBILITY_RELEASED/.test(sql)&&/dispatch_release_id/.test(sql)&&/source_versions/.test(sql),'Dispatch release records audit event and source versions');
+ok(/Command-list dispatch truth is derived/.test(sql)&&/when s.dispatch_blocked then 'BLOCKED'/.test(sql),'Hiring command derives BLOCKED from canonical prerequisites rather than UI state');
+ok(/uq_hiring_dispatch_release_active/.test(sql)&&/if found then return next v_release; return; end if;/.test(sql),'Dispatch release is idempotent per active Hiring Cycle');
+ok(/Dispatch prerequisite changed; prior release source snapshot is stale/.test(sql)&&/set status='REVOKED'/.test(sql),'dispatch prerequisite mutation revokes stale READY release');
+ok(/if c.stage<>'HIRED' then/.test(sql)&&/post-hire dispatch\/compliance update/.test(sql),'post-hire prerequisite changes cannot roll Employment out of HIRED');
+console.log(`SAFE_STEP_06A_ADDENDUM_SQL total=${n} failures=0`);

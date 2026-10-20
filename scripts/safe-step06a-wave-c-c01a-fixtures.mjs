@@ -1,0 +1,17 @@
+import fs from 'fs';
+import { createRequire } from 'module';
+const require=createRequire(import.meta.url);
+const {canUpdatePrerequisite,classifyPrerequisiteMutation}=require('../.tmp-wave-c-c01a/prerequisiteMutationBoundary.js');
+const fixture=JSON.parse(fs.readFileSync('tests/safe-step06a/fixtures/wave-c-c01a.json','utf8'));
+let pass=0; const a=(c,m)=>{if(!c)throw new Error(m);pass++}; const byId=id=>fixture.fixtures.find(x=>x.id===id);
+a(classifyPrerequisiteMutation(byId('C01A-F1-APPLICATION-FINAL-API-READONLY').input.itemCode)==='SOURCE_DERIVED','F1 classify');
+a(!canUpdatePrerequisite(byId('C01A-F1-APPLICATION-FINAL-API-READONLY').input.actorRoles,'APPLICATION_FINAL'),'F1 deny');
+a(classifyPrerequisiteMutation(byId('C01A-F2-SAFETY-APPROVED-SQL-READONLY').input.itemCode)==='SOURCE_DERIVED','F2 classify');
+const f3=byId('C01A-F3-CANONICAL-INITIALIZATION-STILL-WORKS'); a(f3.expected.APPLICATION_FINAL.source==='APPLICATION_SUBMISSION:SUB-12','F3 application canonical'); a(f3.expected.SAFETY_APPROVED.source==='SAFETY_DECISION:SD-77','F3 safety canonical');
+a(canUpdatePrerequisite(byId('C01A-F4-DER-RESTRICTED-DRUG-GATE').input.actorRoles,'DRUG_TEST_NEGATIVE'),'F4 DER drug');
+a(canUpdatePrerequisite(byId('C01A-F5-DER-RESTRICTED-CLEARINGHOUSE-GATE').input.actorRoles,'CLEARINGHOUSE_ELIGIBLE'),'F5 DER clearinghouse');
+a(!canUpdatePrerequisite(byId('C01A-F6-DER-CANNOT-MUTATE-GENERAL').input.actorRoles,'ORIENTATION_CHECKIN'),'F6 general deny');
+a(canUpdatePrerequisite(byId('C01A-F7-VALID-GENERAL-ROLE').input.actorRoles,'ORIENTATION_CHECKIN'),'F7 general allow');
+a(!canUpdatePrerequisite(byId('C01A-F8-VIEWER-NEGATIVE-REGRESSION').input.actorRoles,'MVR_REVIEW'),'F8 viewer deny');
+for(const code of byId('C01A-F9-SOURCE-OWNED-UI-CAPABILITY').input.itemCodes) a(!canUpdatePrerequisite(byId('C01A-F9-SOURCE-OWNED-UI-CAPABILITY').input.workspaceRoles,code),`F9 ${code} UI false`);
+console.log(`WAVE C C01A FIXTURES PASS ${pass}/12`);

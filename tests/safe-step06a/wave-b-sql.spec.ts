@@ -1,0 +1,16 @@
+declare const require:any;
+const assert=require('assert').strict;const fs=require('fs');let n=0;const ok=(v:any,m:string)=>{assert.ok(v,m);n++};
+const sql=fs.readFileSync('sql/migrations/009_safe_step06a_wave_b_review_issue_atomicity.sql','utf8');
+const tx=fs.readFileSync('server/hiringTransaction.ts','utf8');
+ok(sql.includes('update_application_review_issue_v2'),'v2 function exists');
+ok(sql.includes('for update'),'row locks');
+ok(sql.includes('a.current_version<>p_reviewed_version'),'reviewed revision gate');
+ok(sql.includes('i.carrier_id<>p_carrier_id'),'carrier binding');
+ok(sql.includes('i.hiring_cycle_id<>p_hiring_cycle_id'),'cycle binding');
+ok(sql.includes('i.application_id<>p_application_id'),'application binding');
+ok(sql.includes("'reviewed_revision',p_reviewed_version"),'audit reviewed revision');
+ok(sql.indexOf('from applications')<sql.indexOf('from application_review_issues'),'application lock occurs before issue lock');
+ok(tx.includes("rpc/update_application_review_issue_v2"),'server uses v2');
+ok(tx.includes('p_reviewed_version: reviewedRevision'),'server passes reviewed revision');
+ok(tx.includes('cycle.application_id !== applicationId'),'server prechecks cycle/application binding');
+console.log(`WAVE_B_SQL ${n}/${n} PASS`);

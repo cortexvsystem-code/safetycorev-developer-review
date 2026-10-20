@@ -1,0 +1,11 @@
+declare const require:any;
+const assert=require('assert').strict;
+import { CANONICAL_SCREENING_CODES, validateSafetyHandoff } from '../../src/waveCCorrection01';
+let n=0; const ok=(v:any,m:string)=>{assert.ok(v,m);n++}; const eq=(a:any,b:any,m:string)=>{assert.equal(a,b,m);n++};
+let r:any=validateSafetyHandoff('RECRUITER_REVIEW',[]); ok(!r.ok,'wrong stage rejected'); eq(r.errorCode,'SCREENING_STAGE_REQUIRED','wrong-stage code');
+r=validateSafetyHandoff('SCREENING',[]); ok(!r.ok,'zero ledger rejected'); eq(r.errorCode,'SCREENING_LEDGER_INCOMPLETE','zero-ledger code');eq(r.missingCodes.length,8,'all canonical rows missing');
+r=validateSafetyHandoff('SCREENING',CANONICAL_SCREENING_CODES.slice(0,7).map(item_code=>({item_code})));ok(!r.ok,'partial ledger rejected');ok((r.missingCodes as string[]).includes('ROAD_TEST'),'ROAD_TEST identified missing');
+r=validateSafetyHandoff('SCREENING',CANONICAL_SCREENING_CODES.map(item_code=>({item_code})));ok(r.ok,'full canonical ledger accepted');
+r=validateSafetyHandoff('OFFER',CANONICAL_SCREENING_CODES.map(item_code=>({item_code})));ok(!r.ok,'later stage cannot resend to safety');
+eq(CANONICAL_SCREENING_CODES.length,8,'canonical registry remains eight items');
+console.log(`WAVE C C01 HANDOFF PASS ${n}/${n}`);

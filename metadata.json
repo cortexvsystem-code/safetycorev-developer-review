@@ -1,0 +1,6 @@
+{
+  "name": "SafetyCoreV",
+  "description": "A comprehensive safety management and incident response platform built on the Google Foundation V1.1 framework.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

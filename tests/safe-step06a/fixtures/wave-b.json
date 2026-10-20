@@ -1,0 +1,130 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "06A-WAVE-B",
+  "fixtures": [
+    {
+      "id": "WB-F1-SAVE-RESUME",
+      "initial": {
+        "carrierId": "CAR-UP",
+        "driverId": "DRV-1007",
+        "applicationId": "APP-2026-001",
+        "revision": 5,
+        "status": "IN_PROGRESS",
+        "lastSection": "employment",
+        "dataPercent": 45
+      },
+      "action": [
+        "edit employment",
+        "save",
+        "exit",
+        "resume"
+      ],
+      "expected": {
+        "driverId": "DRV-1007",
+        "applicationId": "APP-2026-001",
+        "revision": 6,
+        "status": "IN_PROGRESS",
+        "lastSection": "employment",
+        "savedState": "SAVED",
+        "canonicalAnswersPreserved": true
+      }
+    },
+    {
+      "id": "WB-F2-SUBMIT",
+      "initial": {
+        "driverId": "DRV-1007",
+        "applicationId": "APP-2026-001",
+        "revision": 12,
+        "dataPercent": 100,
+        "protectedSsnReady": true,
+        "certifyTruth": "Yes",
+        "authPrevEmployer": "Yes",
+        "signedName": "Carlos Ramirez"
+      },
+      "expected": {
+        "applicationStatus": "SUBMITTED",
+        "hiringStage": "APPLICATION_SUBMITTED",
+        "nextRequiredAction": "Recruiter review required",
+        "immutableSubmissionCreated": true,
+        "submittedPayloadHashPresent": true
+      }
+    },
+    {
+      "id": "WB-F3-STALE",
+      "initial": {
+        "clientRevision": 5,
+        "serverRevision": 6
+      },
+      "action": "save revision 5",
+      "expected": {
+        "httpStatus": 409,
+        "code": "STALE_REVISION",
+        "uiState": "CONFLICT",
+        "unsavedEditsRemainVisible": true,
+        "silentOverwrite": false
+      }
+    },
+    {
+      "id": "WB-F4-CORRECTION",
+      "initial": {
+        "applicationId": "APP-2026-001",
+        "submittedRevision": 12,
+        "issue": {
+          "code": "EMPLOYMENT_GAP_2023_01_03",
+          "label": "Employment history gap",
+          "fieldReference": "employment",
+          "detail": "Explain January 2023 through March 2023."
+        }
+      },
+      "expectedAfterReturn": {
+        "applicationId": "APP-2026-001",
+        "status": "RETURNED_FOR_CORRECTION",
+        "stage": "APPLICATION_IN_PROGRESS",
+        "issueStatus": "NEEDS_DRIVER"
+      },
+      "expectedAfterResubmit": {
+        "applicationId": "APP-2026-001",
+        "revisionGreaterThan": 12,
+        "submissionNumberGreaterThan": 1,
+        "priorSubmissionPreserved": true
+      }
+    },
+    {
+      "id": "WB-F5-TOKEN-REPLAY",
+      "initial": {
+        "invitation": "consumed"
+      },
+      "action": "exchange same one-time token again",
+      "expected": {
+        "httpStatus": 409,
+        "newDriverCreated": false,
+        "newApplicationCreated": false,
+        "messageContains": "reissue"
+      }
+    },
+    {
+      "id": "WB-F6-ORIGIN",
+      "initial": {
+        "origin": "recruiting-command",
+        "recruitingState": {
+          "carrier": "CAR-UP",
+          "stage": "APPLICATION_SUBMITTED",
+          "q": "Carlos",
+          "selectedDriver": "DRV-1007"
+        }
+      },
+      "action": [
+        "open staff application",
+        "back"
+      ],
+      "expected": {
+        "module": "Recruiting",
+        "carrier": "CAR-UP",
+        "stage": "APPLICATION_SUBMITTED",
+        "q": "Carlos",
+        "selectedDriver": "DRV-1007"
+      }
+    }
+  ]
+}

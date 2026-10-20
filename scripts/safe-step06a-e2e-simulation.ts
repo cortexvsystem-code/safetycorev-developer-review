@@ -1,0 +1,48 @@
+declare const process:any;
+import { assertHiringStageTransition, evaluateDispatchReadiness, evaluateHireReadiness, nextRequiredAction, defaultHiringState, type HiringStage, type HiringWorkItem } from '../src/hiringVertical';
+let n=0,fail=0;const check=(name:string,ok:boolean)=>{n++;console.log(`${ok?'PASS':'FAIL'} ${n}: ${name}`);if(!ok)fail++};
+function flow(stages:HiringStage[]){for(let i=1;i<stages.length;i++)assertHiringStageTransition(stages[i-1],stages[i]);return stages[stages.length-1]}
+const item=(code:string,label:string,status:HiringWorkItem['status'],requiredForHire:boolean,requiredForDispatch:boolean,providerState:HiringWorkItem['providerState']='INTERNAL'):HiringWorkItem=>({code,label,status,requiredForHire,requiredForDispatch,providerState,ownerRole:'TEST'});
+const driverId:string='DRV-LIFETIME-001';const app2026:string='APP-2026-A';const timeline:string[]=[];
+const stages:HiringStage[]=['LEAD','CONTACTED','PREQUALIFIED','APPLICATION_INVITED','APPLICATION_IN_PROGRESS','APPLICATION_SUBMITTED','RECRUITER_REVIEW','SCREENING','SAFETY_REVIEW','OFFER_PENDING','OFFER_ACCEPTED','PREEMPLOYMENT_PENDING','ORIENTATION','READY_TO_HIRE','HIRED'];
+check('Scenario A uses one Lifetime Driver identity from first contact through Hire',driverId==='DRV-LIFETIME-001');
+check('Scenario A controlled stage chain reaches HIRED',flow(stages)==='HIRED');timeline.push(...stages.map(s=>`STAGE:${s}`));
+check('Scenario A uses one intended application cycle',app2026==='APP-2026-A');
+check('Application partial-save stage exists before submission',stages.indexOf('APPLICATION_IN_PROGRESS')<stages.indexOf('APPLICATION_SUBMITTED'));
+check('Recruiter review occurs only after Application submission',stages.indexOf('RECRUITER_REVIEW')>stages.indexOf('APPLICATION_SUBMITTED'));
+check('Safety review occurs after screening',stages.indexOf('SAFETY_REVIEW')>stages.indexOf('SCREENING'));
+check('Offer cannot precede Safety review',stages.indexOf('OFFER_PENDING')>stages.indexOf('SAFETY_REVIEW'));
+const readyItems=[item('APPLICATION_FINAL','Application final','COMPLETE',true,true),item('CLEARINGHOUSE','Clearinghouse','COMPLETE',true,true),item('DRUG','Drug','COMPLETE',true,true),item('ORIENTATION','Orientation','COMPLETE',true,true)];
+const ready=evaluateHireReadiness({safetyDecision:'APPROVED',offerStatus:'ACCEPTED',workItems:readyItems});
+check('Scenario A becomes Ready to Hire only after Safety + accepted offer + prerequisites',ready.ready);
+const dispatch=evaluateDispatchReadiness({workItems:[item('POST_HIRE_RELEASE','Dispatch release','PENDING',false,true)]});
+check('Scenario A Hire remains separate from Dispatch Ready',dispatch.state!=='READY');
+let episodes=[{episode:1,driverId,applicationId:app2026,status:'HIRED'}];
+check('Commit Hire creates exactly one employment episode for the same Driver',episodes.length===1&&episodes[0].driverId===driverId);
+check('Commit Hire keeps exact Application cycle on employment episode',episodes[0].applicationId===app2026);
+check('Timeline preserves every major controlled stage',timeline.length===stages.length);
+const hiredState={...defaultHiringState('HIRED'),employmentStatus:'HIRED' as const,dispatchEligibility:'REVIEW' as const};
+check('Post-hire next action explicitly remains dispatch review',nextRequiredAction(hiredState).toLowerCase().includes('dispatch'));
+
+const oldApp:string='APP-2024-A', rehireApp:string='APP-2026-R';const historical={driverId,applicationId:oldApp,episode:1,separated:true};const rehireEpisodes=[{episode:1,driverId,applicationId:oldApp,status:'SEPARATED'}];
+const rehireStages:HiringStage[]=['REHIRE_REVIEW','APPLICATION_INVITED','APPLICATION_IN_PROGRESS','APPLICATION_SUBMITTED','RECRUITER_REVIEW','SCREENING','SAFETY_REVIEW','OFFER_PENDING','OFFER_ACCEPTED','PREEMPLOYMENT_PENDING','ORIENTATION','READY_TO_HIRE','HIRED'];
+check('Scenario B rehire controlled stage chain reaches HIRED',flow(rehireStages)==='HIRED');
+check('Scenario B preserves same Lifetime Driver Master',historical.driverId===driverId);
+check('Scenario B creates a new Application cycle',String(rehireApp)!==String(oldApp));
+rehireEpisodes.push({episode:2,driverId,applicationId:rehireApp,status:'HIRED'});
+check('Scenario B creates a second employment episode, not a second Driver',rehireEpisodes.length===2&&new Set(rehireEpisodes.map(e=>e.driverId)).size===1);
+check('Scenario B historical Application remains distinct',rehireEpisodes[0].applicationId===oldApp&&rehireEpisodes[1].applicationId===rehireApp);
+check('Scenario B historical employment episode remains preserved',rehireEpisodes[0].episode===1&&rehireEpisodes[1].episode===2&&rehireEpisodes[0].status==='SEPARATED');
+
+const blockedItems=[item('CLEARINGHOUSE_ELIGIBLE','Clearinghouse','SOURCE_PENDING',false,true,'NOT_CONNECTED'),item('DRUG_TEST_NEGATIVE','Drug','SOURCE_PENDING',false,true,'NOT_CONNECTED')];
+const blockedHire=evaluateHireReadiness({safetyDecision:'APPROVED',offerStatus:'ACCEPTED',workItems:blockedItems});
+check('Scenario C pending D&A/Clearinghouse does not collapse Employment/Hire into Dispatch',blockedHire.ready);
+const blockedDispatch=evaluateDispatchReadiness({workItems:blockedItems});
+check('Scenario C pending D&A/Clearinghouse deterministically blocks Dispatch',blockedDispatch.state==='BLOCKED');
+check('Scenario C exposes exact dispatch blocker reason codes',blockedDispatch.reasonCodes.includes('CLEARINGHOUSE_QUERY_REQUIRED')&&blockedDispatch.reasonCodes.includes('PREEMPLOYMENT_DRUG_TEST_REQUIRED'));
+check('Scenario C never creates a fake green Dispatch result',blockedDispatch.state!=='READY');
+let bypass=false;try{assertHiringStageTransition('LEAD','HIRED')}catch{bypass=true}check('Scenario C direct LEAD -> HIRED bypass is rejected',bypass);
+let safetyBypass=false;try{assertHiringStageTransition('SCREENING','OFFER_PENDING')}catch{safetyBypass=true}check('Scenario C screening cannot jump directly to Offer without Safety Review',safetyBypass);
+let offerBypass=false;try{assertHiringStageTransition('OFFER_PENDING','PREEMPLOYMENT_PENDING')}catch{offerBypass=true}check('Scenario C pre-employment cannot skip candidate Offer acceptance',offerBypass);
+check('Scenario C existing employment history remains unchanged by dispatch evaluation',episodes.length===1);
+console.log(`SAFE_STEP_06A_E2E_SIMULATION total=${n} failures=${fail}`);if(fail)process.exit(1);

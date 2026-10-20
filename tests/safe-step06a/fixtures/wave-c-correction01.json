@@ -1,0 +1,125 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "06A-WAVE-C-CORRECTION-01",
+  "fixtures": [
+    {
+      "id": "WCC01-F1-SKIP-SCREENING",
+      "input": {
+        "stage": "RECRUITER_REVIEW",
+        "screeningRows": [],
+        "action": "SEND_TO_SAFETY"
+      },
+      "expected": {
+        "accepted": false,
+        "stage": "RECRUITER_REVIEW",
+        "errorCode": "SCREENING_STAGE_REQUIRED"
+      }
+    },
+    {
+      "id": "WCC01-F2-PARTIAL-LEDGER",
+      "input": {
+        "stage": "SCREENING",
+        "screeningCodes": [
+          "MVR",
+          "PSP",
+          "CDLIS",
+          "CLEARINGHOUSE",
+          "MEDICAL",
+          "DRUG_TEST",
+          "PRIOR_EMPLOYER"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "missingCode": "ROAD_TEST",
+        "stage": "SCREENING"
+      }
+    },
+    {
+      "id": "WCC01-F3-APPLICATION-PROVENANCE",
+      "input": {
+        "offerAcceptanceActor": "DRV-1007",
+        "applicationSubmission": {
+          "id": "SUB-12",
+          "submittedByActorId": "DRV-1007",
+          "submittedAt": "2026-09-08T18:00:00Z"
+        }
+      },
+      "expected": {
+        "itemCode": "APPLICATION_FINAL",
+        "sourceContains": "SUB-12",
+        "completedBy": "DRV-1007",
+        "provenanceSource": "APPLICATION_SUBMISSION"
+      }
+    },
+    {
+      "id": "WCC01-F4-SAFETY-PROVENANCE",
+      "input": {
+        "offerAcceptanceActor": "DRV-1007",
+        "safetyDecision": {
+          "id": "SD-77",
+          "decision": "APPROVED",
+          "decidedBy": "USR-SAFETY-9",
+          "decidedAt": "2026-09-08T19:00:00Z"
+        }
+      },
+      "expected": {
+        "itemCode": "SAFETY_APPROVED",
+        "sourceContains": "SD-77",
+        "completedBy": "USR-SAFETY-9",
+        "completedByMustNotEqual": "DRV-1007"
+      }
+    },
+    {
+      "id": "WCC01-F5-SCREENING-PROVENANCE",
+      "input": {
+        "screening": {
+          "itemCode": "MVR",
+          "status": "COMPLETE",
+          "completedBy": "USR-DQ-3",
+          "evidenceReference": "EVID-1"
+        }
+      },
+      "expected": {
+        "mappedPrerequisite": "MVR_REVIEW",
+        "completedBy": "USR-DQ-3",
+        "evidenceReference": "EVID-1",
+        "noApplicantFallback": true
+      }
+    },
+    {
+      "id": "WCC01-F6-RECRUIT-VIEWER",
+      "input": {
+        "roleCode": "RECRUIT_VIEWER",
+        "action": "INITIALIZE_SCREENING"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "mutation": false
+      }
+    },
+    {
+      "id": "WCC01-F7-SAFETY-VIEWER",
+      "input": {
+        "roleCode": "SAFETY_VIEWER",
+        "action": "SEND_TO_SAFETY"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "mutation": false
+      }
+    },
+    {
+      "id": "WCC01-F8-NOT-ADMIN",
+      "input": {
+        "roleCode": "NOT_ADMIN",
+        "action": "UPDATE_GENERAL_HIRE_PREREQUISITE"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "mutation": false
+      }
+    }
+  ]
+}

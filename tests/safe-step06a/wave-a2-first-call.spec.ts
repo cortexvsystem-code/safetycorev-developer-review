@@ -1,0 +1,14 @@
+import { firstCallActionLabel, validateFirstCallForResolution } from '../../src/firstCallRecruiting';
+let total=0,failures=0;const check=(name:string,v:boolean)=>{total++;if(v)console.log(`PASS ${total}: ${name}`);else{failures++;console.error(`FAIL ${total}: ${name}`)}};
+const base={carrierId:'CAR-UP',firstName:'Elena',lastName:'Torres',dob:'1990-05-14',phone:'(202-555-7100',email:'review-8919c2@example.invalid',zip:'78501',cdlState:'TX',cdlNumber:'TXNEW0111',identitySearchCompleted:true,candidateCount:0,identityDisposition:'CLEAR'};
+check('valid First Call passes controlled validation',validateFirstCallForResolution(base).length===0);
+check('search not completed blocks create',validateFirstCallForResolution({...base,identitySearchCompleted:false}).some(x=>/search/i.test(x)));
+check('candidate unresolved blocks create',validateFirstCallForResolution({...base,candidateCount:1,identityDisposition:'UNRESOLVED'}).some(x=>/Same Driver|Different Person/.test(x)));
+check('invalid DOB blocked',validateFirstCallForResolution({...base,dob:'1985-02-29'}).some(x=>/calendar date/.test(x)));
+check('invalid phone blocked',validateFirstCallForResolution({...base,phone:'555'}).some(x=>/phone/i.test(x)));
+check('invalid email blocked',validateFirstCallForResolution({...base,email:'bad@'}).some(x=>/Email/.test(x)));
+check('invalid ZIP blocked',validateFirstCallForResolution({...base,zip:'7850'}).some(x=>/ZIP/.test(x)));
+check('CDL number requires canonical two-letter state',validateFirstCallForResolution({...base,cdlState:'Texas'}).some(x=>/CDL state/.test(x)));
+check('NEW action label exact',firstCallActionLabel('NEW')==='Create Driver & Continue');
+check('Different Person action label exact',firstCallActionLabel(null,true)==='Create New Driver After Disposition');
+console.log(`WAVE_A2_FIRST_CALL total=${total} failures=${failures}`);if(failures)throw new Error(`${failures} First Call checks failed`);

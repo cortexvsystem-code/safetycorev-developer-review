@@ -1,0 +1,10 @@
+import { WAVE_C_SCREENING_CODES, screeningCodeIsDispatchOnlyFederal, canonicalHardFederalGatePolicy } from '../../src/hiringVertical';
+let n=0; const ok=(v:any,m:string)=>{if(!v)throw new Error(`FAIL: ${m}`);n++;};
+ok(WAVE_C_SCREENING_CODES.length===8,'eight canonical screening requirements');
+ok(new Set(WAVE_C_SCREENING_CODES).size===8,'screening requirements idempotent set');
+for(const code of ['MVR','PSP','CDLIS','CLEARINGHOUSE','MEDICAL','DRUG_TEST','PRIOR_EMPLOYER','ROAD_TEST']) ok((WAVE_C_SCREENING_CODES as readonly string[]).includes(code),`contains ${code}`);
+ok(screeningCodeIsDispatchOnlyFederal('CLEARINGHOUSE'),'Clearinghouse screening dispatch-only federal');
+ok(screeningCodeIsDispatchOnlyFederal('DRUG_TEST'),'drug screening dispatch-only federal');
+ok(!screeningCodeIsDispatchOnlyFederal('MVR'),'MVR is not federal dispatch-only helper');
+const ch=canonicalHardFederalGatePolicy('CLEARINGHOUSE_ELIGIBLE'); ok(!!ch,'canonical Clearinghouse policy'); ok(ch!.requiredForHire===false,'Clearinghouse never hire gate'); ok(ch!.requiredForDispatch===true,'Clearinghouse dispatch gate'); ok(ch!.active===true&&!ch!.waiverAllowed,'Clearinghouse active nonwaivable');
+console.log(`WAVE C SCREENING PASS ${n}/${n}`);

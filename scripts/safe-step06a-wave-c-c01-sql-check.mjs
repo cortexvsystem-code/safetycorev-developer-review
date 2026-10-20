@@ -1,0 +1,15 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const sql=fs.readFileSync('sql/migrations/013_safe_step06a_wave_c_correction01_stage_provenance_authority.sql','utf8');let n=0;const ok=(v,m)=>{assert.ok(v,m);n++};
+for(const fn of ['scv_workflow_role_action_allowed_v1','scv_user_has_workflow_authority_v1','begin_recruiter_review_v1','return_application_for_correction_v1','update_application_review_issue_v2','initialize_screening_work_v1','send_to_safety_v1','update_screening_work_item_v1','update_hire_prerequisite_v1','initialize_hire_prerequisites_v1'])ok(sql.includes(`function ${fn}`),`${fn} present`);
+ok(sql.includes("if c.stage<>'SCREENING' then raise exception 'SCREENING_STAGE_REQUIRED"),'SQL rejects wrong Safety handoff stage');
+ok(sql.includes('v_canonical_count<>8'),'SQL requires eight canonical Screening rows');
+for(const code of ['MVR','PSP','CDLIS','CLEARINGHOUSE','MEDICAL','DRUG_TEST','PRIOR_EMPLOYER','ROAD_TEST'])ok(sql.includes(`'${code}'`),`canonical ${code} enforced`);
+ok(sql.includes("scv_user_has_workflow_authority_v1(p_actor_id,c.carrier_id,'SEND_TO_SAFETY')"),'Send to Safety exact SQL authority');
+ok(sql.includes("scv_user_has_workflow_authority_v1(p_actor_id,c.carrier_id,'INITIALIZE_SCREENING')"),'Initialize Screening exact SQL authority');
+ok(sql.includes("scv_user_has_workflow_authority_v1(p_actor_id,h.carrier_id,'UPDATE_GENERAL_HIRE_PREREQUISITE')"),'general prerequisite exact SQL authority');
+ok(sql.includes("scv_user_has_workflow_authority_v1(p_actor_id,w.carrier_id,'UPDATE_GENERAL_SCREENING')"),'general screening exact SQL authority');
+ok(sql.includes("scv_user_has_regulated_authority_v1(p_actor_id,w.carrier_id,'UPDATE_RESTRICTED_PREREQUISITE')"),'restricted Screening keeps regulated authority');
+ok(sql.includes("scv_user_has_regulated_authority_v1(p_actor_id,h.carrier_id,'UPDATE_RESTRICTED_PREREQUISITE')"),'hard prerequisite keeps regulated authority');
+for(const role of ['RECRUIT_VIEWER','SAFETY_VIEWER','DQ_READONLY','NOT_ADMIN'])ok(!new RegExp(`'${role}'`).test(sql),`${role} is not granted`);
+ok(sql.includes("when 'SEND_TO_SAFETY' then upper(coalesce(trim(p_role_code),'')) in"),'authority is exact IN map');
+console.log(`WAVE C C01 SQL PASS ${n}/${n}`);
