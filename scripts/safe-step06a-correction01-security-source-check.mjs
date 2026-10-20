@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+const server=fs.readFileSync('server/hiringTransaction.ts','utf8');
+const auth=fs.readFileSync('src/regulatedAuthority.ts','utf8');
+let n=0;const ok=(c,m)=>{if(!c)throw new Error(`FAIL: ${m}`);n++;console.log(`PASS ${n}: ${m}`)};
+ok(server.includes("requireRegulatedAuthority(context, 'AUTHORIZE_DISPATCH_RELEASE'"),'Dispatch Release uses dedicated regulated authority helper');
+ok(server.includes("requireRegulatedAuthority(context, 'RECORD_SAFETY_DECISION'"),'Safety decision uses dedicated regulated authority helper');
+ok(server.includes("requireRegulatedAuthority(context, 'RECORD_RESTRICTED_EVIDENCE'"),'restricted evidence write uses dedicated regulated authority helper');
+ok(server.includes("requireRegulatedAuthority(context, 'UPDATE_RESTRICTED_PREREQUISITE'"),'restricted prerequisite update uses dedicated regulated authority helper');
+ok(server.includes('FEDERAL_DISPATCH_GATE_NOT_WAIVABLE'),'server rejects generic hard-gate waiver/not-required attempt');
+ok(auth.includes("'SAFETY_VIEWER'")===false&&auth.includes("'DQ_READONLY'")===false,'read-only substring role names are not accidentally whitelisted');
+ok(auth.includes("allowed.has(String(role || '').trim().toUpperCase())"),'regulated authority uses exact Set membership');
+ok(!auth.includes('.includes(role)')&&!auth.includes('role.includes('),'regulated authority helper contains no substring role matching');
+console.log(`SAFE_STEP_06A_CORRECTION01_SECURITY_SOURCE total=${n} failures=0`);
