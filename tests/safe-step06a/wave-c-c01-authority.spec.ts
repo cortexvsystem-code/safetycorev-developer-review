@@ -1,0 +1,18 @@
+declare const require:any;
+const assert=require('assert').strict;
+import { workflowActionAllowed } from '../../src/workflowAuthority';
+let n=0;const ok=(v:any,m:string)=>{assert.ok(v,m);n++};const no=(v:any,m:string)=>{assert.ok(!v,m);n++};
+no(workflowActionAllowed(['RECRUIT_VIEWER'],'INITIALIZE_SCREENING'),'RECRUIT_VIEWER denied');
+no(workflowActionAllowed(['SAFETY_VIEWER'],'SEND_TO_SAFETY'),'SAFETY_VIEWER denied');
+no(workflowActionAllowed(['DQ_READONLY'],'UPDATE_GENERAL_SCREENING'),'DQ_READONLY denied');
+no(workflowActionAllowed(['NOT_ADMIN'],'UPDATE_GENERAL_HIRE_PREREQUISITE'),'NOT_ADMIN denied');
+no(workflowActionAllowed(['HR_READONLY'],'RETURN_APPLICATION_FOR_CORRECTION'),'HR_READONLY denied');
+ok(workflowActionAllowed(['RECRUITER'],'BEGIN_RECRUITER_REVIEW'),'RECRUITER review allowed');
+ok(workflowActionAllowed(['RECRUITING_MANAGER'],'INITIALIZE_SCREENING'),'RECRUITING_MANAGER screening allowed');
+ok(workflowActionAllowed(['HR_MANAGER'],'SEND_TO_SAFETY'),'HR_MANAGER send safety allowed');
+ok(workflowActionAllowed(['SAFETY_DIRECTOR'],'SEND_TO_SAFETY'),'SAFETY_DIRECTOR send safety allowed');
+ok(workflowActionAllowed(['DQ_PROCESSOR'],'UPDATE_GENERAL_SCREENING'),'DQ_PROCESSOR general screening allowed');
+ok(workflowActionAllowed(['OPERATIONS'],'UPDATE_GENERAL_HIRE_PREREQUISITE'),'OPERATIONS general prerequisite allowed');
+ok(workflowActionAllowed(['MASTER_ADMIN'],'RETURN_APPLICATION_FOR_CORRECTION'),'MASTER_ADMIN exact admin allowed');
+no(workflowActionAllowed(['MASTER_ADMIN_VIEWER'],'BEGIN_RECRUITER_REVIEW'),'admin substring cannot escalate');
+console.log(`WAVE C C01 AUTHORITY PASS ${n}/${n}`);
