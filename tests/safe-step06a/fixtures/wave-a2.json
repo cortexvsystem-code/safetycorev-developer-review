@@ -1,0 +1,130 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "06A-WAVE-A2",
+  "fixtures": [
+    {
+      "id": "A2-F1-NEW",
+      "input": {
+        "carrierId": "CAR-UP",
+        "firstName": "Elena",
+        "lastName": "Torres",
+        "dob": "1990-05-14",
+        "phone": "(202-555-7100",
+        "email": "review-8919c2@example.invalid",
+        "cdlState": "TX",
+        "cdlNumber": "TXNEW0111",
+        "position": "OTR Driver",
+        "terminal": "Hidalgo",
+        "searchCandidates": []
+      },
+      "operatorAction": "SEARCH_THEN_CREATE",
+      "expected": {
+        "identityClass": "NEW",
+        "driverCountDelta": 1,
+        "applicationCountDelta": 1,
+        "currentHiringCycleCountForApplication": 1,
+        "module": "Recruiting",
+        "nextRequiredActionPresent": true
+      }
+    },
+    {
+      "id": "A2-F2-REHIRE",
+      "input": {
+        "carrierId": "CAR-UP",
+        "firstName": "Carlos",
+        "lastName": "Ramirez",
+        "dob": "1984-02-29",
+        "phone": "(202-555-8000",
+        "cdlState": "TX",
+        "cdlNumber": "TEST1007",
+        "candidate": {
+          "driverId": "DRV-1007",
+          "priorApplicationCount": 1,
+          "priorEmploymentCount": 1,
+          "lastEmploymentEndedAt": "2025-10-31",
+          "lifecycleStatus": "SEPARATED",
+          "rehireCandidate": true
+        }
+      },
+      "operatorAction": "SAME_DRIVER",
+      "expected": {
+        "driverId": "DRV-1007",
+        "identityClass": "REHIRE",
+        "driverCountDelta": 0,
+        "historicalEmploymentEpisodePreserved": true,
+        "historicalApplicationPreserved": true,
+        "currentHiringCycleCount": 1,
+        "module": "Recruiting"
+      }
+    },
+    {
+      "id": "A2-F3-DIFFERENT-PERSON",
+      "input": {
+        "carrierId": "CAR-UP",
+        "firstName": "Jose",
+        "lastName": "Garcia",
+        "dob": "1995-03-04",
+        "candidate": {
+          "driverId": "DRV-0444",
+          "score": 86,
+          "reasons": [
+            "NAME",
+            "PHONE_PARTIAL"
+          ],
+          "dob": "1978-01-01"
+        }
+      },
+      "operatorAction": "DIFFERENT_PERSON_CONFIRMED",
+      "expected": {
+        "newDriverCreated": true,
+        "selectedExistingDriverId": null,
+        "serverAuditDecision": "DIFFERENT_PERSON"
+      }
+    },
+    {
+      "id": "A2-F4-SEARCH-FAIL",
+      "input": {
+        "carrierId": "CAR-UP",
+        "identity": {
+          "firstName": "Ana",
+          "lastName": "Lopez"
+        },
+        "searchResult": {
+          "status": 503
+        }
+      },
+      "expected": {
+        "createEnabled": false,
+        "messageContains": "search unavailable",
+        "assumeNoMatch": false
+      }
+    },
+    {
+      "id": "A2-F5-IDEMPOTENT-CREATE",
+      "input": {
+        "carrierId": "CAR-UP",
+        "idempotencyKey": "A2-IDEMPOTENT-001",
+        "requests": 2
+      },
+      "expected": {
+        "driverRows": 1,
+        "applicationRowsForTransaction": 1,
+        "activeHiringCyclesForApplication": 1
+      }
+    },
+    {
+      "id": "A2-F6-CROSS-CARRIER",
+      "input": {
+        "actorCarrier": "CAR-UP",
+        "submittedCarrier": "CAR-UP",
+        "existingDriverId": "DRV-CAR-OTHER"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "mutationCount": 0,
+        "crossCarrierDataReturned": false
+      }
+    }
+  ]
+}

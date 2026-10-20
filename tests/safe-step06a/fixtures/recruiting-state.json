@@ -1,0 +1,160 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "06A-TASK01",
+  "fixtures": [
+    {
+      "id": "T1-F1-OPEN-CLOSE",
+      "input_state": {
+        "pathname": "/carriers/CAR-UP/recruiting",
+        "query": {
+          "stage": "APPLICATION_IN_PROGRESS",
+          "q": "Carlos"
+        },
+        "scrollTop": 842,
+        "rows": [
+          {
+            "carrier_id": "CAR-UP",
+            "driver_id": "DRV-1007",
+            "application_id": "APP-2026-001",
+            "hiring_cycle_id": "HC-2026-001",
+            "driver_name": "Carlos Ramirez",
+            "stage": "APPLICATION_IN_PROGRESS"
+          }
+        ]
+      },
+      "action": "single_click_row_then_close",
+      "expected_open_state": {
+        "module": "Recruiting",
+        "selected": {
+          "carrierId": "CAR-UP",
+          "driverId": "DRV-1007",
+          "applicationId": "APP-2026-001",
+          "hiringCycleId": "HC-2026-001"
+        },
+        "stage": "APPLICATION_IN_PROGRESS",
+        "q": "Carlos",
+        "ledgerVisible": true,
+        "deckVisible": true,
+        "required_dom_text": [
+          "Recruiting Command",
+          "Carlos Ramirez",
+          "DRV-1007",
+          "Application APP-2026-001",
+          "NEXT REQUIRED ACTION"
+        ]
+      },
+      "expected_closed_state": {
+        "module": "Recruiting",
+        "stage": "APPLICATION_IN_PROGRESS",
+        "q": "Carlos",
+        "scrollTop": 842,
+        "deckVisible": false,
+        "must_not_contain_selected_query_keys": [
+          "driverId",
+          "applicationId",
+          "selectedCarrier",
+          "focus"
+        ]
+      }
+    },
+    {
+      "id": "T1-F2-BACK-FORWARD",
+      "input_state": {
+        "pathname": "/carriers/CAR-UP/recruiting",
+        "query": {
+          "stage": "SCREENING",
+          "q": "Maria"
+        },
+        "scrollTop": 315
+      },
+      "action_sequence": [
+        "open_APP_2026_002",
+        "browser_back",
+        "browser_forward"
+      ],
+      "expected": {
+        "after_back": {
+          "module": "Recruiting",
+          "stage": "SCREENING",
+          "q": "Maria",
+          "scrollTop": 315,
+          "deckVisible": false
+        },
+        "after_forward": {
+          "module": "Recruiting",
+          "selectedApplicationId": "APP-2026-002",
+          "deckVisible": true
+        }
+      }
+    },
+    {
+      "id": "T1-F3-CLEAR-FILTERS",
+      "input_state": {
+        "pathname": "/recruiting",
+        "query": {
+          "carrierId": "CAR-UP",
+          "stage": "SAFETY_REVIEW",
+          "q": "Lopez"
+        }
+      },
+      "action": "click_Clear_Filters",
+      "expected": {
+        "carrier": "CAR-UP",
+        "stage": "ALL",
+        "q": "",
+        "query_must_not_include": [
+          "stage",
+          "q"
+        ],
+        "module": "Recruiting"
+      }
+    },
+    {
+      "id": "T1-F4-CARRIER-SWITCH",
+      "input_state": {
+        "portalLock": null,
+        "carrier": "CAR-UP",
+        "selected": {
+          "carrierId": "CAR-UP",
+          "driverId": "DRV-1007",
+          "applicationId": "APP-2026-001",
+          "hiringCycleId": "HC-2026-001"
+        }
+      },
+      "action": "select_carrier_CAR-EXAMPLE",
+      "expected": {
+        "carrier": "CAR-EXAMPLE",
+        "selected": null,
+        "must_not_render": [
+          "DRV-1007",
+          "APP-2026-001"
+        ],
+        "reloadPreservesCarrier": true
+      }
+    },
+    {
+      "id": "T1-F5-ERROR",
+      "input_state": {
+        "selected": {
+          "carrierId": "CAR-UP",
+          "driverId": "DRV-1007",
+          "applicationId": "APP-2026-001",
+          "hiringCycleId": "HC-2026-001"
+        },
+        "api_result": {
+          "status": 503,
+          "message": "source unavailable"
+        }
+      },
+      "expected": {
+        "module": "Recruiting",
+        "ledgerVisible": true,
+        "errorVisible": true,
+        "retryVisible": true,
+        "must_not_redirect": true,
+        "must_not_use_fixture_fallback": true
+      }
+    }
+  ]
+}

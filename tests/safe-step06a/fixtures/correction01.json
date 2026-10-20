@@ -1,0 +1,137 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "PERMANENT-ARCH-ADDENDUM-CORRECTION-01",
+  "fixtures": [
+    {
+      "id": "C01-F1-CLEARINGHOUSE-WAIVER-BLOCK",
+      "input": {
+        "requirementCode": "CLEARINGHOUSE_ELIGIBLE",
+        "requestedStatus": "WAIVED_BY_AUTHORIZED_POLICY",
+        "carrierConfig": {
+          "waiverAllowed": true
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "dispatchReady": false,
+        "errorCode": "FEDERAL_DISPATCH_GATE_NOT_WAIVABLE"
+      }
+    },
+    {
+      "id": "C01-F2-DRUG-NOT-REQUIRED-BLOCK",
+      "input": {
+        "requirementCode": "DRUG_TEST_NEGATIVE",
+        "requestedStatus": "NOT_REQUIRED",
+        "carrierConfig": {
+          "active": false
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "dispatchReady": false,
+        "hardGateStillRequired": true
+      }
+    },
+    {
+      "id": "C01-F3-VALID-EXCEPTION",
+      "input": {
+        "requirementCode": "DRUG_TEST_NEGATIVE",
+        "evidenceType": "PREEMPLOYMENT_DRUG_TEST_EXCEPTION",
+        "metadata": {
+          "verificationState": "VERIFIED",
+          "regulatoryBasis": "49 CFR 382.301(b)",
+          "verificationReference": "PRIOR-PROGRAM-VERIFY-20260908"
+        }
+      },
+      "expected": {
+        "status": "COMPLETE",
+        "genericWaiverUsed": false
+      }
+    },
+    {
+      "id": "C01-F4-UNVERIFIED-DOCUMENT",
+      "input": {
+        "requirementCode": "MVR_REVIEW",
+        "evidenceType": "MVR",
+        "document": {
+          "documentType": "MVR",
+          "driverBound": true,
+          "applicationBound": true
+        },
+        "verifiedVersion": null
+      },
+      "expected": {
+        "accepted": false,
+        "errorCode": "EVIDENCE_DOCUMENT_NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "C01-F5-WRONG-DOCUMENT-TYPE",
+      "input": {
+        "requirementCode": "MVR_REVIEW",
+        "evidenceType": "MVR",
+        "document": {
+          "documentType": "OTHER",
+          "driverBound": true,
+          "applicationBound": true
+        },
+        "verifiedVersion": {
+          "version": 1,
+          "verifiedBy": "USR-SAFETY",
+          "verifiedAt": "2026-09-08T18:00:00Z"
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "errorCode": "EVIDENCE_DOCUMENT_TYPE_MISMATCH"
+      }
+    },
+    {
+      "id": "C01-F6-VALID-DOCUMENT",
+      "input": {
+        "requirementCode": "MVR_REVIEW",
+        "evidenceType": "MVR",
+        "document": {
+          "documentId": "DOC-1",
+          "documentType": "MVR",
+          "driverBound": true,
+          "applicationBound": true
+        },
+        "verifiedVersion": {
+          "version": 2,
+          "verifiedBy": "USR-SAFETY",
+          "verifiedAt": "2026-09-08T18:00:00Z"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "evidenceStatus": "VERIFIED",
+        "metadataIncludesDocumentVersion": true
+      }
+    },
+    {
+      "id": "C01-F7-ROLE-ESCALATION",
+      "input": {
+        "roleCode": "SAFETY_VIEWER",
+        "action": "AUTHORIZE_DISPATCH_RELEASE"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "releaseCreated": false
+      }
+    },
+    {
+      "id": "C01-F8-ROLE-AUTHORIZED",
+      "input": {
+        "roleCode": "SAFETY_DIRECTOR",
+        "action": "AUTHORIZE_DISPATCH_RELEASE",
+        "allDispatchGatesSatisfied": true
+      },
+      "expected": {
+        "httpStatus": 200,
+        "releaseCreated": true
+      }
+    }
+  ]
+}

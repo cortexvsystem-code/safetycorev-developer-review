@@ -1,0 +1,158 @@
+{
+  "project": "SafetyCoreV",
+  "step": "SAFE-STEP 06",
+  "substep": "06A-WAVE-C-CORRECTION-01A",
+  "businessOutcome": "One non-bypassable three-lane Hire-prerequisite mutation boundary",
+  "fixtures": [
+    {
+      "id": "C01A-F1-APPLICATION-FINAL-API-READONLY",
+      "input": {
+        "actorRoles": [
+          "RECRUITER"
+        ],
+        "itemCode": "APPLICATION_FINAL",
+        "currentStatus": "PENDING",
+        "requestedStatus": "COMPLETE",
+        "sourceReference": "manual-complete"
+      },
+      "expected": {
+        "accepted": false,
+        "errorCode": "SOURCE_DERIVED_PREREQUISITE_READ_ONLY",
+        "rpcCalled": false,
+        "status": "PENDING"
+      }
+    },
+    {
+      "id": "C01A-F2-SAFETY-APPROVED-SQL-READONLY",
+      "input": {
+        "actorRole": "SAFETY_DIRECTOR",
+        "itemCode": "SAFETY_APPROVED",
+        "requestedStatus": "COMPLETE",
+        "directRpc": "update_hire_prerequisite_v1"
+      },
+      "expected": {
+        "accepted": false,
+        "rowChanged": false
+      }
+    },
+    {
+      "id": "C01A-F3-CANONICAL-INITIALIZATION-STILL-WORKS",
+      "input": {
+        "applicationSubmission": {
+          "id": "SUB-12",
+          "submittedByActorId": "DRV-1007",
+          "signed": true,
+          "contentHash": "sha256:fixture"
+        },
+        "safetyDecision": {
+          "id": "SD-77",
+          "decision": "APPROVED",
+          "decidedBy": "USR-SAFETY-9"
+        }
+      },
+      "expected": {
+        "APPLICATION_FINAL": {
+          "status": "COMPLETE",
+          "source": "APPLICATION_SUBMISSION:SUB-12",
+          "completedBy": "DRV-1007"
+        },
+        "SAFETY_APPROVED": {
+          "status": "COMPLETE",
+          "source": "SAFETY_DECISION:SD-77",
+          "completedBy": "USR-SAFETY-9"
+        }
+      }
+    },
+    {
+      "id": "C01A-F4-DER-RESTRICTED-DRUG-GATE",
+      "input": {
+        "actorRoles": [
+          "DER_RESTRICTED"
+        ],
+        "itemCode": "DRUG_TEST_NEGATIVE",
+        "requestedStatus": "COMPLETE",
+        "canonicalEvidence": "VALID_VERIFIED_NEGATIVE"
+      },
+      "expected": {
+        "serverGeneralWorkflowCheckRequired": false,
+        "regulatedAuthorityRequired": true,
+        "accepted": true
+      }
+    },
+    {
+      "id": "C01A-F5-DER-RESTRICTED-CLEARINGHOUSE-GATE",
+      "input": {
+        "actorRoles": [
+          "DER_RESTRICTED"
+        ],
+        "itemCode": "CLEARINGHOUSE_ELIGIBLE",
+        "requestedStatus": "COMPLETE",
+        "canonicalEvidence": "VALID_FULL_QUERY_CONSENT_NOT_PROHIBITED"
+      },
+      "expected": {
+        "accepted": true,
+        "regulatedAuthorityRequired": true
+      }
+    },
+    {
+      "id": "C01A-F6-DER-CANNOT-MUTATE-GENERAL",
+      "input": {
+        "actorRoles": [
+          "DER_RESTRICTED"
+        ],
+        "itemCode": "ORIENTATION_CHECKIN",
+        "requestedStatus": "COMPLETE"
+      },
+      "expected": {
+        "accepted": false,
+        "errorCode": "WORKFLOW_AUTHORITY_REQUIRED"
+      }
+    },
+    {
+      "id": "C01A-F7-VALID-GENERAL-ROLE",
+      "input": {
+        "actorRoles": [
+          "ORIENTATION_COORDINATOR"
+        ],
+        "itemCode": "ORIENTATION_CHECKIN",
+        "requestedStatus": "COMPLETE",
+        "sourceReference": "Orientation roster 2026-09-08"
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "C01A-F8-VIEWER-NEGATIVE-REGRESSION",
+      "input": {
+        "actorRoles": [
+          "SAFETY_VIEWER"
+        ],
+        "itemCode": "MVR_REVIEW",
+        "requestedStatus": "COMPLETE"
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "C01A-F9-SOURCE-OWNED-UI-CAPABILITY",
+      "input": {
+        "workspaceRoles": [
+          "MASTER_ADMIN"
+        ],
+        "itemCodes": [
+          "APPLICATION_FINAL",
+          "SAFETY_APPROVED"
+        ]
+      },
+      "expected": {
+        "canUpdate": {
+          "APPLICATION_FINAL": false,
+          "SAFETY_APPROVED": false
+        },
+        "genericCompleteButtonEnabled": false
+      }
+    }
+  ]
+}

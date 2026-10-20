@@ -1,0 +1,87 @@
+{
+  "project": "SafetyCoreV",
+  "directive": "Deterministic Compliance + Context Lens",
+  "fixtures": [
+    {
+      "id": "DC-01-STAFF-CANNOT-SIGN",
+      "input": {
+        "actor": {
+          "role": "RECRUITER",
+          "sessionType": "STAFF"
+        },
+        "driverId": "DRV-1007",
+        "applicationId": "APP-2026-001",
+        "action": "FINAL_APPLICANT_SUBMIT"
+      },
+      "expected": {
+        "httpStatus": 403,
+        "submissionCreated": false,
+        "applicationStatusUnchanged": true
+      }
+    },
+    {
+      "id": "DC-02-HIRED-NOT-DISPATCH",
+      "input": {
+        "employmentStatus": "HIRED",
+        "clearinghouse": "SOURCE_PENDING",
+        "preEmploymentDrugTest": "SOURCE_PENDING"
+      },
+      "expected": {
+        "employmentStatus": "HIRED",
+        "dispatchEligibility": "BLOCKED",
+        "reasonCodes": [
+          "CLEARINGHOUSE_QUERY_REQUIRED",
+          "PREEMPLOYMENT_DRUG_TEST_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "DC-03-READY",
+      "input": {
+        "employmentStatus": "HIRED",
+        "clearinghouse": "NOT_PROHIBITED",
+        "preEmploymentDrugTest": "VERIFIED_NEGATIVE",
+        "otherDispatchRequirements": "SATISFIED"
+      },
+      "expected": {
+        "dispatchEligibility": "READY"
+      }
+    },
+    {
+      "id": "DC-04-INVALID-EVIDENCE",
+      "input": {
+        "driverId": "DRV-1007",
+        "carrierId": "CAR-UP",
+        "workItem": "INITIAL_MVR",
+        "evidenceReference": "550e8400-e29b-41d4-a716-446655440000",
+        "evidenceRecordExists": false
+      },
+      "expected": {
+        "accepted": false,
+        "workItemStatus": "PENDING",
+        "errorCode": "INVALID_EVIDENCE_REFERENCE"
+      }
+    },
+    {
+      "id": "DC-05-CONTEXT-LENS",
+      "input": {
+        "module": "Recruiting",
+        "carrierId": "CAR-UP",
+        "selectedDriverId": "DRV-1007",
+        "stageFilter": "SCREENING",
+        "query": "Carlos",
+        "scrollTop": 842,
+        "action": "WHY_BLOCKED"
+      },
+      "expected": {
+        "module": "Recruiting",
+        "selectedDriverId": "DRV-1007",
+        "stageFilter": "SCREENING",
+        "query": "Carlos",
+        "scrollTop": 842,
+        "contextLensOpen": true,
+        "routeJump": false
+      }
+    }
+  ]
+}
