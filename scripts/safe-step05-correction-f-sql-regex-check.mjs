@@ -1,0 +1,20 @@
+import fs from 'fs';
+const sql = fs.readFileSync(new URL('../sql/migrations/006_safe_step05_correction_d_scale_safe_hiring.sql', import.meta.url), 'utf8');
+const server = fs.readFileSync(new URL('../server/applicationTransaction.ts', import.meta.url), 'utf8');
+let pass = 0;
+function ok(cond, label) { if (!cond) throw new Error(`FAIL ${label}`); pass++; console.log(`PASS ${label}`); }
+const literals = [...sql.matchAll(/'(?:''|[^'])*'/g)].map(m => m[0]);
+const shorthand = literals.filter(x => x.includes('\\d') || x.includes('\\s'));
+ok(shorthand.length === 0, 'ordinary SQL literals contain no backslash regex shorthand \\d or \\s');
+ok(sql.includes("'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'"), 'DOB regex uses digit classes without backslash semantics');
+ok(sql.includes("'[[:space:]]'"), 'CDL whitespace cleanup uses POSIX space class');
+ok(!sql.includes("p_dob::date"), 'no unguarded p_dob::date cast remains');
+ok(sql.includes('create or replace function scv_parse_canonical_optional_dob'), 'controlled SQL DOB parser exists');
+ok(sql.includes("using errcode='22023'"), 'SQL DOB parser raises controlled invalid-parameter SQLSTATE');
+ok(sql.includes("v_date := v_value::date"), 'calendar cast is isolated inside guarded parser');
+ok(sql.includes("exception when others then"), 'calendar cast failure is caught and translated');
+ok(sql.includes("v_date::text <> v_value"), 'SQL DOB parser enforces canonical round trip');
+ok((sql.match(/scv_parse_canonical_optional_dob\(p_dob\)/g)||[]).length >= 3, 'resolver/search DOB paths use guarded parser');
+ok((server.match(/normalizeCanonicalOptionalDob\(input\?\.dob\)/g)||[]).length === 2, 'server validates DOB before both resolve and identity-search RPC paths');
+ok(server.includes('p_dob: dob'), 'resolver sends only normalized DOB to PostgreSQL RPC');
+console.log(`RESULT ${pass}/12 PASS`);
